@@ -80,6 +80,7 @@ I gathered marker genes from the supplementary tables and provided datasets (Git
 | 9 | *Xenia sp.* (Xesp) | [Hu et al. 2020](https://doi.org/10.1038/s41586-020-2385-7) | Converted [RDS file](https://cmo.carnegiescience.edu/endosymbiosis/data/cluster_markers.RDS) into csv |
 | 10 | *Acropora millepora* (Amil) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
 | 11 | *Acropora muricata* (Amur) | [Han et al. 2025](10.1038/s42003-025-08089-6) | Supplementary Data 2 |
+| 12 | *Oculina patagonica* (Opat) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
  
 ### Additional processing:
 
@@ -598,6 +599,42 @@ head(get(name),5)
 print(paste0("Processed file: ", name))
 ```
 
+### Opat (Oculina patagonica)
+
+```{r}
+name <- file_names[13] #"Processing file: Opat_markers"
+print(paste0("Processing file: ", name))
+
+clean <- get(name)
+
+#  clean column names with janitor package
+clean <- clean %>%
+  clean_names() #clean column names with janitor package
+
+#  select only markers with avg_log2FC > 1 in the cluster
+clean <- clean %>% filter(avg_log2fc>1) %>% filter(p_val_adj<0.05) 
+
+# identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
+clean <- clean %>% group_by(gene) %>%
+                   filter(avg_log2fc == max(avg_log2fc)) %>%
+                   ungroup()
+
+# select columns with gene and cluster names and rename to standard format
+clean <- clean %>% select(gene,focus_node) %>%
+                   dplyr::rename(gene_id=gene, cluster=focus_node)
+
+#clean cluster names to replace spaces with underscores
+clean <- clean %>% mutate(cluster = sub(" ", "_", cluster))
+
+# add species source column
+clean$source_sp <- sub("_markers","",name)
+clean$protein_id <- clean$gene_id
+
+# assign the species name to the dataframe
+assign(name,clean)
+head(get(name),5)
+print(paste0("Processed file: ", name))
+```
 
 ## 3.3 First-pass a combined marker list
 
@@ -866,6 +903,14 @@ Amur_markers <- Amur_markers %>% mutate(gene_id = str_replace(gene_id, "_evm\\.m
 
 Amur_markers <- Amur_markers %>% select(-protein_id) %>% left_join(Amur_annot_names) %>%  dplyr::rename(protein_id=NCBI_protein_ID) %>% 
                                  select(gene_id,cluster,source_sp,protein_id) %>% filter(!is.na(protein_id))
+
+# 13 - Opat: remove ".t0" suffix from protein IDs and then they match the marker gene ids
+broc_pairs_clean <- broc_pairs_clean %>% mutate(Gene_spA = case_when(str_detect(Gene_spA,"Ocupat") ~ 
+                                                                str_remove(Gene_spA, "\\.t0"),
+                                                               .default = Gene_spA)) %>% 
+                                         mutate(Gene_spB = case_when(str_detect(Gene_spB,"Ocupat") ~ 
+                                                                str_remove(Gene_spB, "\\.t0"),
+                                                               .default = Gene_spB))
 ``` 
 
 ### What do we have after cleaning

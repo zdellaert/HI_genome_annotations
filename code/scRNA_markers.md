@@ -122,6 +122,7 @@ stored in this repository.
 | 9 | *Xenia sp.* (Xesp) | [Hu et al. 2020](https://doi.org/10.1038/s41586-020-2385-7) | Converted [RDS file](https://cmo.carnegiescience.edu/endosymbiosis/data/cluster_markers.RDS) into csv |
 | 10 | *Acropora millepora* (Amil) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
 | 11 | *Acropora muricata* (Amur) | [Han et al. 2025](10.1038/s42003-025-08089-6) | Supplementary Data 2 |
+| 12 | *Oculina patagonica* (Opat) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
 
 ### Additional processing:
 
@@ -182,9 +183,10 @@ file_info %>% dplyr::select(species_name,species_abbreviation,marker_file_name)
     ## 10                      Xenia_sp                 Xesp
     ## 11            Acropora_millepora                 Amil
     ## 12             Acropora_muricata                 Amur
-    ## 13             Pocillopora_acuta                 Pacu
-    ## 14             Porites_compressa                 Pcom
-    ## 15            Montipora_capitata                 Mcap
+    ## 13            Oculina_patagonica                 Opat
+    ## 14             Pocillopora_acuta                 Pacu
+    ## 15             Porites_compressa                 Pcom
+    ## 16            Montipora_capitata                 Mcap
     ##                                marker_file_name
     ## 1      01-Aiptasia_Cui2023_cluster_markers.xlsx
     ## 2      02-Hydra_Siebert2019_genome_markers.xlsx
@@ -198,9 +200,10 @@ file_info %>% dplyr::select(species_name,species_abbreviation,marker_file_name)
     ## 10                09-Xenia_cluster_markers.xlsx
     ## 11                10-Amil_celltype_markers.xlsx
     ## 12                11-Amur_celltype_markers.xlsx
-    ## 13                                         <NA>
+    ## 13                12-Opat_Levy2025_markers.xlsx
     ## 14                                         <NA>
     ## 15                                         <NA>
+    ## 16                                         <NA>
 
 # 3. Load and standardize marker gene lists
 
@@ -910,13 +913,68 @@ print(paste0("Processed file: ", name))
 
     ## [1] "Processed file: Amur_markers"
 
+### Opat (Oculina patagonica)
+
+``` r
+name <- file_names[13] #"Processing file: Opat_markers"
+print(paste0("Processing file: ", name))
+```
+
+    ## [1] "Processing file: Opat_markers"
+
+``` r
+clean <- get(name)
+
+#  clean column names with janitor package
+clean <- clean %>%
+  clean_names() #clean column names with janitor package
+
+#  select only markers with avg_log2FC > 1 in the cluster
+clean <- clean %>% filter(avg_log2fc>1) %>% filter(p_val_adj<0.05) 
+
+# identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
+clean <- clean %>% group_by(gene) %>%
+                   filter(avg_log2fc == max(avg_log2fc)) %>%
+                   ungroup()
+
+# select columns with gene and cluster names and rename to standard format
+clean <- clean %>% select(gene,focus_node) %>%
+                   dplyr::rename(gene_id=gene, cluster=focus_node)
+
+#clean cluster names to replace spaces with underscores
+clean <- clean %>% mutate(cluster = sub(" ", "_", cluster))
+
+# add species source column
+clean$source_sp <- sub("_markers","",name)
+clean$protein_id <- clean$gene_id
+
+# assign the species name to the dataframe
+assign(name,clean)
+head(get(name),5)
+```
+
+    ## # A tibble: 5 × 4
+    ##   gene_id            cluster      source_sp protein_id        
+    ##   <chr>              <chr>        <chr>     <chr>             
+    ## 1 Ocupat_v02_G041579 gastrodermis Opat      Ocupat_v02_G041579
+    ## 2 Ocupat_v02_G024095 gastrodermis Opat      Ocupat_v02_G024095
+    ## 3 Ocupat_v02_G008596 gastrodermis Opat      Ocupat_v02_G008596
+    ## 4 Ocupat_v02_G026751 gastrodermis Opat      Ocupat_v02_G026751
+    ## 5 Ocupat_v02_G003176 gastrodermis Opat      Ocupat_v02_G003176
+
+``` r
+print(paste0("Processed file: ", name))
+```
+
+    ## [1] "Processed file: Opat_markers"
+
 ## 3.3 First-pass a combined marker list
 
 ``` r
 glimpse(lapply(file_names,get))
 ```
 
-    ## List of 12
+    ## List of 13
     ##  $ : tibble [649 × 4] (S3: tbl_df/tbl/data.frame)
     ##   ..$ gene_id   : chr [1:649] "AIPGENE8252" "AIPGENE25192" "AIPGENE5232" "AIPGENE11887" ...
     ##   ..$ cluster   : chr [1:649] "2" "2" "2" "2" ...
@@ -977,6 +1035,11 @@ glimpse(lapply(file_names,get))
     ##   ..$ cluster   : chr [1:1017] "Symbiocytes" "Symbiocytes" "Symbiocytes" "Symbiocytes" ...
     ##   ..$ source_sp : chr [1:1017] "Amur" "Amur" "Amur" "Amur" ...
     ##   ..$ protein_id: chr [1:1017] "evm.model.Chr12.6" "evm.model.Chr4.674" "evm.model.Chr1.1138" "evm.model.Chr3.417" ...
+    ##  $ : tibble [6,771 × 4] (S3: tbl_df/tbl/data.frame)
+    ##   ..$ gene_id   : chr [1:6771] "Ocupat_v02_G041579" "Ocupat_v02_G024095" "Ocupat_v02_G008596" "Ocupat_v02_G026751" ...
+    ##   ..$ cluster   : chr [1:6771] "gastrodermis" "gastrodermis" "gastrodermis" "gastrodermis" ...
+    ##   ..$ source_sp : chr [1:6771] "Opat" "Opat" "Opat" "Opat" ...
+    ##   ..$ protein_id: chr [1:6771] "Ocupat_v02_G041579" "Ocupat_v02_G024095" "Ocupat_v02_G008596" "Ocupat_v02_G026751" ...
 
 ``` r
 markers_all <- bind_rows(lapply(file_names,get))
@@ -1164,55 +1227,55 @@ for (i in 1:length(marker_files)){
     ## [1] "AIPGENE8252"  "AIPGENE25192" "AIPGENE5232"  "AIPGENE11887" "AIPGENE8505" 
     ## [6] "AIPGENE4933" 
     ## [1] "Edia_markers fasta format:"
-    ## [1] ""                                      
-    ## [2] "AIPGENE14349 AIPGENE14348 AIPGENE14327"
+    ## [1] "AIPGENE14327 AIPGENE14349 AIPGENE14348"
+    ## [2] "AIPGENE28664"                          
     ## [3] ""                                      
     ## [1] "Edia_markers matches of gene id to broccoli protein names:"
-    ## [1] 420
+    ## [1] 426
     ## [1] "Hvul_markers marker gene format:"
     ## [1] "g11134.t1" "g11543.t1" "g20377.t1" "g31502.t1" "g11131.t1" "g28273.t1"
     ## [1] "Hvul_markers fasta format:"
-    ## [1] "Sc4wPfr_749.1.g22025.t1" ""                       
-    ## [3] ""                       
+    ## [1] ""                     "Sc4wPfr_17.g15907.t1" ""                    
     ## [1] "Hvul_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Hsym_markers marker gene format:"
     ## [1] "LOC130630194" "LOC130641826" "LOC130613966" "LOC130629617" "LOC130635707"
     ## [6] "LOC130644998"
     ## [1] "Hsym_markers fasta format:"
-    ## [1] ""               ""               "XP_057301293.1"
+    ## [1] ""               "XP_057307046.1" "XP_057301293.1"
     ## [1] "Hsym_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Nvec_markers marker gene format:"
     ## [1] "NV2.13863"  "NV2.18050"  "NV2.6574"   "NV2.16402"  "NV2.6575"  
     ## [6] "PCNA_XENLA"
     ## [1] "Nvec_markers fasta format:"
-    ## [1] ""                "NV2t017494001.1" ""               
+    ## [1] "NV2t017494001.1"                 "NV2t023245001.1 NV2t023245002.1"
+    ## [3] ""                               
     ## [1] "Nvec_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Apoc_markers marker gene format:"
     ## [1] "evm.model.Ap4.5489"  "evm.model.Ap13.2163" "evm.model.Ap3.1613" 
     ## [4] "evm.model.Ap1.3218"  "evm.model.Ap14.1598" "evm.model.Ap9.2740" 
     ## [1] "Apoc_markers fasta format:"
-    ## [1] "protein|evm.model.Ap1.1821"                           
-    ## [2] "protein|evm.model.Ap1.3252 protein|evm.model.Ap1.3251"
-    ## [3] "protein|evm.model.Ap1.3733"                           
+    ## [1] "protein|evm.model.Ap1.3252 protein|evm.model.Ap1.3251"
+    ## [2] "protein|evm.model.Ap1.124"                            
+    ## [3] "protein|evm.model.Ap1.3733 protein|evm.model.Ap1.3728"
     ## [1] "Apoc_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Ofav_markers marker gene format:"
     ## [1] "QW917-006349" "QW917-002686" "QW917-002688" "QW917-025087" "QW917-010184"
     ## [6] "QW917-018150"
     ## [1] "Ofav_markers fasta format:"
-    ## [1] "QW917_029422-T1"                 "QW917_029954-T1 QW917_029955-T1"
-    ## [3] "QW917_029580-T1"                
+    ## [1] "QW917_029954-T1 QW917_029955-T1" "QW917_028586-T1"                
+    ## [3] "QW917_029580-T1 QW917_029585-T1"
     ## [1] "Ofav_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Pdam_markers marker gene format:"
     ## [1] "LOC113666310" "LOC131792517" "LOC113673831" "LOC136280560" "LOC113679584"
     ## [6] "LOC131780936"
     ## [1] "Pdam_markers fasta format:"
-    ## [1] "XP_027053049.1"                              
-    ## [2] "XP_027055855.1 XP_027055862.1 XP_027055571.1"
+    ## [1] "XP_027055855.1 XP_027055862.1 XP_027055571.1"
+    ## [2] "XP_027044876.1"                              
     ## [3] "XP_027054032.1"                              
     ## [1] "Pdam_markers matches of gene id to broccoli protein names:"
     ## [1] 0
@@ -1220,15 +1283,15 @@ for (i in 1:length(marker_files)){
     ## [1] "pdam_00007194" "pdam_00007071" "pdam_00012072" "pdam_00013116"
     ## [5] "pdam_00017857" "pdam_00020216"
     ## [1] "PdamRG_markers fasta format:"
-    ## [1] "pdam_00020748-RA" "pdam_00010709-RA" "pdam_00007905-RA"
+    ## [1] "pdam_00010709-RA" "pdam_00000864-RA" "pdam_00007905-RA"
     ## [1] "PdamRG_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Spis_markers marker gene format:"
     ## [1] "Spis_XP_022797422_1" "Spis_XP_022789499_1" "Spis_XP_022795719_1"
     ## [4] "Spis_XP_022787371_1" "Spis18343_1"         "Spis_XP_022789491_1"
     ## [1] "Spis_markers fasta format:"
-    ## [1] "XP_022805022.1"                                                                                          
-    ## [2] "XP_022805551.1 XP_022805557.1 XP_022805558.1 XP_022805559.1 XP_022805560.1 XP_022805563.1 XP_022805561.1"
+    ## [1] "XP_022805551.1 XP_022805557.1 XP_022805558.1 XP_022805559.1 XP_022805560.1 XP_022805563.1 XP_022805561.1"
+    ## [2] "XP_022779016.1 XP_022779024.1"                                                                           
     ## [3] "XP_022794131.1"                                                                                          
     ## [1] "Spis_markers matches of gene id to broccoli protein names:"
     ## [1] 0
@@ -1240,15 +1303,15 @@ for (i in 1:length(marker_files)){
     ## [5] "SSPO-8"                               
     ## [6] "tyrosinase-2"                         
     ## [1] "Xesp_markers fasta format:"
-    ## [1] "Xe_002198-T1" ""             "Xe_000860-T1"
+    ## [1] "" "" ""
     ## [1] "Xesp_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Amil_markers marker gene format:"
     ## [1] "Amil_Amillepora26052" "Amil_Amillepora21884" "Amil_Amillepora10946"
     ## [4] "Amil_Amillepora12321" "Amil_Amillepora23199" "Amil_Amillepora10945"
     ## [1] "Amil_markers fasta format:"
-    ## [1] "XP_044164386.1"                                                            
-    ## [2] "XP_029192641.2 XP_029192647.2 XP_029192648.2 XP_029192568.2 XP_029192569.2"
+    ## [1] "XP_029192641.2 XP_029192647.2 XP_029192648.2 XP_029192568.2 XP_029192569.2"
+    ## [2] "XP_029186103.2"                                                            
     ## [3] "XP_029179328.2 XP_029179335.2"                                             
     ## [1] "Amil_markers matches of gene id to broccoli protein names:"
     ## [1] 0
@@ -1256,10 +1319,19 @@ for (i in 1:length(marker_files)){
     ## [1] "evm.model.Chr12.6"    "evm.model.Chr4.674"   "evm.model.Chr1.1138" 
     ## [4] "evm.model.Chr3.417"   "evm.model.Chr8.332"   "evm.model.Chr10.1157"
     ## [1] "Amur_markers fasta format:"
-    ## [1] "XP_067056449.1 XP_067056450.1"               
-    ## [2] "XP_067058083.1 XP_067058084.1 XP_067055809.1"
+    ## [1] "XP_067058083.1 XP_067058084.1 XP_067055809.1"
+    ## [2] "XP_067016124.1"                              
     ## [3] "XP_067016878.1 XP_067016879.1"               
     ## [1] "Amur_markers matches of gene id to broccoli protein names:"
+    ## [1] 0
+    ## [1] "Opat_markers marker gene format:"
+    ## [1] "Ocupat_v02_G041579" "Ocupat_v02_G024095" "Ocupat_v02_G008596"
+    ## [4] "Ocupat_v02_G026751" "Ocupat_v02_G003176" "Ocupat_v02_G018631"
+    ## [1] "Opat_markers fasta format:"
+    ## [1] "Ocupat_v02_G003206.t0 Ocupat_v02_G003204.t0"
+    ## [2] "Ocupat_v02_G000110.t0"                      
+    ## [3] "Ocupat_v02_G003800.t0 Ocupat_v02_G003795.t0"
+    ## [1] "Opat_markers matches of gene id to broccoli protein names:"
     ## [1] 0
 
 ### Two-fold cleaning
@@ -1351,6 +1423,14 @@ Amur_markers <- Amur_markers %>% mutate(gene_id = str_replace(gene_id, "_evm\\.m
 
 Amur_markers <- Amur_markers %>% select(-protein_id) %>% left_join(Amur_annot_names) %>%  dplyr::rename(protein_id=NCBI_protein_ID) %>% 
                                  select(gene_id,cluster,source_sp,protein_id) %>% filter(!is.na(protein_id))
+
+# 13 - Opat: remove ".t0" suffix from protein IDs and then they match the marker gene ids
+broc_pairs_clean <- broc_pairs_clean %>% mutate(Gene_spA = case_when(str_detect(Gene_spA,"Ocupat") ~ 
+                                                                str_remove(Gene_spA, "\\.t0"),
+                                                               .default = Gene_spA)) %>% 
+                                         mutate(Gene_spB = case_when(str_detect(Gene_spB,"Ocupat") ~ 
+                                                                str_remove(Gene_spB, "\\.t0"),
+                                                               .default = Gene_spB))
 ```
 
 ### What do we have after cleaning
@@ -1375,74 +1455,80 @@ for (i in 1:length(marker_files)){
     ## [1] "Edia_markers number of unique gene ids in marker list:"
     ## [1] 649
     ## [1] "Edia_markers matches of gene id to broccoli protein names:"
-    ## [1] 494
+    ## [1] 502
     ## [1] "Edia_markers matches of gene id to *unclassified* broccoli protein names:"
-    ## [1] 142
+    ## [1] 130
     ## [1] "Hvul_markers number of unique gene ids in marker list:"
     ## [1] 5589
     ## [1] "Hvul_markers matches of gene id to broccoli protein names:"
-    ## [1] 4582
+    ## [1] 4601
     ## [1] "Hvul_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 0
     ## [1] "Hsym_markers number of unique gene ids in marker list:"
     ## [1] 8147
     ## [1] "Hsym_markers matches of gene id to broccoli protein names:"
-    ## [1] 6942
+    ## [1] 6932
     ## [1] "Hsym_markers matches of gene id to *unclassified* broccoli protein names:"
-    ## [1] 1112
+    ## [1] 1125
     ## [1] "Nvec_markers number of unique gene ids in marker list:"
     ## [1] 955
     ## [1] "Nvec_markers matches of gene id to broccoli protein names:"
-    ## [1] 764
+    ## [1] 772
     ## [1] "Nvec_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 0
     ## [1] "Apoc_markers number of unique gene ids in marker list:"
     ## [1] 4210
     ## [1] "Apoc_markers matches of gene id to broccoli protein names:"
-    ## [1] 4010
+    ## [1] 4066
     ## [1] "Apoc_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 0
     ## [1] "Ofav_markers number of unique gene ids in marker list:"
     ## [1] 19773
     ## [1] "Ofav_markers matches of gene id to broccoli protein names:"
-    ## [1] 4761
+    ## [1] 4770
     ## [1] "Ofav_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 0
     ## [1] "Pdam_markers number of unique gene ids in marker list:"
     ## [1] 2801
     ## [1] "Pdam_markers matches of gene id to broccoli protein names:"
-    ## [1] 2790
+    ## [1] 2789
     ## [1] "Pdam_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 5
     ## [1] "PdamRG_markers number of unique gene ids in marker list:"
     ## [1] 2331
     ## [1] "PdamRG_markers matches of gene id to broccoli protein names:"
-    ## [1] 2288
+    ## [1] 2287
     ## [1] "PdamRG_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 0
     ## [1] "Spis_markers number of unique gene ids in marker list:"
     ## [1] 491
     ## [1] "Spis_markers matches of gene id to broccoli protein names:"
-    ## [1] 356
+    ## [1] 354
     ## [1] "Spis_markers matches of gene id to *unclassified* broccoli protein names:"
-    ## [1] 4
+    ## [1] 7
     ## [1] "Xesp_markers number of unique gene ids in marker list:"
     ## [1] 1030
     ## [1] "Xesp_markers matches of gene id to broccoli protein names:"
-    ## [1] 741
+    ## [1] 736
     ## [1] "Xesp_markers matches of gene id to *unclassified* broccoli protein names:"
-    ## [1] 278
+    ## [1] 282
     ## [1] "Amil_markers number of unique gene ids in marker list:"
     ## [1] 5019
     ## [1] "Amil_markers matches of gene id to broccoli protein names:"
-    ## [1] 5004
+    ## [1] 5002
     ## [1] "Amil_markers matches of gene id to *unclassified* broccoli protein names:"
-    ## [1] 10
+    ## [1] 6
     ## [1] "Amur_markers number of unique gene ids in marker list:"
     ## [1] 1003
     ## [1] "Amur_markers matches of gene id to broccoli protein names:"
-    ## [1] 1002
+    ## [1] 1003
     ## [1] "Amur_markers matches of gene id to *unclassified* broccoli protein names:"
+    ## [1] 0
+    ## [1] "Opat_markers number of unique gene ids in marker list:"
+    ## [1] 6771
+    ## [1] "Opat_markers matches of gene id to broccoli protein names:"
+    ## [1] 6559
+    ## [1] "Opat_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 0
 
 ## 4.4 Join to standardized cluster names (manually standardized by me, csv key provided)
@@ -1466,7 +1552,7 @@ markers_all_annot <- bind_rows(lapply(file_names,get))
 glimpse(markers_all_annot)
 ```
 
-    ## Rows: 58,850
+    ## Rows: 65,621
     ## Columns: 5
     ## $ gene_id           <chr> "AIPGENE8252", "AIPGENE25192", "AIPGENE5232", "AIPGE…
     ## $ cluster           <chr> "2", "2", "2", "2", "3", "3", "3", "4", "4", "4", "4…
@@ -1547,7 +1633,7 @@ ggsave(paste0(markers_dir, "/output/combined_markers/","combined_",file_names[i]
 }
 ```
 
-![](scRNA_markers_files/figure-gfm/alluvial-1.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-2.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-3.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-4.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-5.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-6.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-7.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-8.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-9.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-10.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-11.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-12.png)<!-- -->
+![](scRNA_markers_files/figure-gfm/alluvial-1.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-2.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-3.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-4.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-5.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-6.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-7.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-8.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-9.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-10.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-11.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-12.png)<!-- -->![](scRNA_markers_files/figure-gfm/alluvial-13.png)<!-- -->
 
 ## 5.2 Generate ortholog marker gene tables for my focal species
 
