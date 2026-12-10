@@ -49,9 +49,6 @@ library(janitor)
 library(rtracklayer)
 library(ggalluvial)
 library(circlize)
-#if(!require(devtools)) install.packages("devtools")
-#devtools::install_github("krassowski/complex-upset")
-#library(ComplexUpset)
 library(data.table)
 library(tidyverse)
 
@@ -76,7 +73,7 @@ I gathered marker genes from the supplementary tables and provided datasets (Git
 | 5 | *Astrangia poculata* (Apoc) | [Valadez-Ingersoll et al. 2024](https://doi.org/10.1101/2024.06.20.599951) | GitHub repository; Oculina mapped to *Astrangia* genome |
 | 6 | *Orbicella faveolata* (Ofav) | [del Campo et al. 2024](https://doi.org/10.21203/rs.3.rs-5397639/v1) | Extended Data Tables 1-2 + re-derived in R |
 | 7 | *Pocillopora damicornis* (Pdam) | [Diao et al. 2025](https://doi.org/10.3389/fmars.2025.1551763) | Supplementary Table S1 |
-| 8 | *Stylophora pistillata* (Spis) | [Levy et al. 2021](https://doi.org/10.1016/j.cell.2021.04.005) | GitHub repository |
+| 8 | *Stylophora pistillata* (Spis) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
 | 9 | *Xenia sp.* (Xesp) | [Hu et al. 2020](https://doi.org/10.1038/s41586-020-2385-7) | Converted [RDS file](https://cmo.carnegiescience.edu/endosymbiosis/data/cluster_markers.RDS) into csv |
 | 10 | *Acropora millepora* (Amil) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
 | 11 | *Acropora muricata* (Amur) | [Han et al. 2025](10.1038/s42003-025-08089-6) | Supplementary Data 2 |
@@ -475,10 +472,17 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
+#  select only markers with avg_log2FC > 1 in the cluster
+clean <- clean %>% filter(avg_log2fc>1) %>% filter(p_val_adj<0.05) 
+
+# identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
+clean <- clean %>% group_by(gene) %>%
+                   filter(avg_log2fc == max(avg_log2fc)) %>%
+                   ungroup()
+
 # select columns with gene and cluster names and rename to standard format
-clean <- clean %>% select(gene,cell_type) %>%
-                   dplyr::rename(gene_id=gene) %>%
-                   dplyr::rename(cluster=cell_type)
+clean <- clean %>% select(gene,focus_node) %>%
+                   dplyr::rename(gene_id=gene, cluster=focus_node)
 
 # add species source column
 clean$source_sp <- sub("_markers","",name)
@@ -623,9 +627,6 @@ clean <- clean %>% group_by(gene) %>%
 clean <- clean %>% select(gene,focus_node) %>%
                    dplyr::rename(gene_id=gene, cluster=focus_node)
 
-#clean cluster names to replace spaces with underscores
-clean <- clean %>% mutate(cluster = sub(" ", "_", cluster))
-
 # add species source column
 clean$source_sp <- sub("_markers","",name)
 clean$protein_id <- clean$gene_id
@@ -644,7 +645,7 @@ glimpse(lapply(file_names,get))
 markers_all <- bind_rows(lapply(file_names,get))
 ```
 
-**Note:** Diao et al Pdam markers report only unadjusted p-values; Spis markers have no fold-change/p-value info. All other lists are filtered to LFC >1 and padj <0.05
+**Note:** Diao et al Pdam markers report only unadjusted p-values; All other lists are filtered to LFC >1 and padj <0.05
 
 # 4. Match marker list gene names to protein IDs used in orthology analyses
 
@@ -958,6 +959,7 @@ write.csv(markers_all_annot, file.path(markers_dir, "/combined_cnidarian_markers
 write.csv(markers_all_annot %>% filter(source_sp != "PdamRG"), file.path(markers_dir, "/combined_cnidarian_markers.csv"), row.names =FALSE)
 
 write.csv(broc_pairs_clean, file.path(markers_dir, "/output/orthologous_pairs_modified.txt"), row.names =FALSE)
+R.utils::gzip(file.path(markers_dir, "/output/orthologous_pairs_modified.txt"), remove = FALSE,overwrite=TRUE)
 ```
 
 # 5. Cross-species marker analysis via orthology

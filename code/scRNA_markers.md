@@ -81,9 +81,6 @@ library(janitor)
 library(rtracklayer)
 library(ggalluvial)
 library(circlize)
-#if(!require(devtools)) install.packages("devtools")
-#devtools::install_github("krassowski/complex-upset")
-#library(ComplexUpset)
 library(data.table)
 library(tidyverse)
 
@@ -118,7 +115,7 @@ stored in this repository.
 | 5 | *Astrangia poculata* (Apoc) | [Valadez-Ingersoll et al. 2024](https://doi.org/10.1101/2024.06.20.599951) | GitHub repository; Oculina mapped to *Astrangia* genome |
 | 6 | *Orbicella faveolata* (Ofav) | [del Campo et al. 2024](https://doi.org/10.21203/rs.3.rs-5397639/v1) | Extended Data Tables 1-2 + re-derived in R |
 | 7 | *Pocillopora damicornis* (Pdam) | [Diao et al. 2025](https://doi.org/10.3389/fmars.2025.1551763) | Supplementary Table S1 |
-| 8 | *Stylophora pistillata* (Spis) | [Levy et al. 2021](https://doi.org/10.1016/j.cell.2021.04.005) | GitHub repository |
+| 8 | *Stylophora pistillata* (Spis) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
 | 9 | *Xenia sp.* (Xesp) | [Hu et al. 2020](https://doi.org/10.1038/s41586-020-2385-7) | Converted [RDS file](https://cmo.carnegiescience.edu/endosymbiosis/data/cluster_markers.RDS) into csv |
 | 10 | *Acropora millepora* (Amil) | [Levy et al. 2025](10.1038/s41586-025-09623-6) | GitHub repository |
 | 11 | *Acropora muricata* (Amur) | [Han et al. 2025](10.1038/s42003-025-08089-6) | Supplementary Data 2 |
@@ -196,7 +193,7 @@ file_info %>% dplyr::select(species_name,species_abbreviation,marker_file_name)
     ## 6  06-Ofav_Bonacolta2024_Ranalysis_markers.xlsx
     ## 7          07-Pdam_Diao2025_clustermarkers.xlsx
     ## 8                 07-PdamRG_clustermarkers.xlsx
-    ## 9                 08-Spis_Levy2021_markers.xlsx
+    ## 9                 08-Spis_Levy2025_markers.xlsx
     ## 10                09-Xenia_cluster_markers.xlsx
     ## 11                10-Amil_celltype_markers.xlsx
     ## 12                11-Amur_celltype_markers.xlsx
@@ -721,10 +718,17 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
+#  select only markers with avg_log2FC > 1 in the cluster
+clean <- clean %>% filter(avg_log2fc>1) %>% filter(p_val_adj<0.05) 
+
+# identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
+clean <- clean %>% group_by(gene) %>%
+                   filter(avg_log2fc == max(avg_log2fc)) %>%
+                   ungroup()
+
 # select columns with gene and cluster names and rename to standard format
-clean <- clean %>% select(gene,cell_type) %>%
-                   dplyr::rename(gene_id=gene) %>%
-                   dplyr::rename(cluster=cell_type)
+clean <- clean %>% select(gene,focus_node) %>%
+                   dplyr::rename(gene_id=gene, cluster=focus_node)
 
 # add species source column
 clean$source_sp <- sub("_markers","",name)
@@ -736,13 +740,13 @@ head(get(name),5)
 ```
 
     ## # A tibble: 5 × 4
-    ##   gene_id             cluster   source_sp protein_id         
-    ##   <chr>               <chr>     <chr>     <chr>              
-    ## 1 Spis_XP_022797422_1 cnidocyte Spis      Spis_XP_022797422_1
-    ## 2 Spis_XP_022789499_1 cnidocyte Spis      Spis_XP_022789499_1
-    ## 3 Spis_XP_022795719_1 cnidocyte Spis      Spis_XP_022795719_1
-    ## 4 Spis_XP_022787371_1 cnidocyte Spis      Spis_XP_022787371_1
-    ## 5 Spis18343_1         cnidocyte Spis      Spis18343_1
+    ##   gene_id             cluster      source_sp protein_id         
+    ##   <chr>               <chr>        <chr>     <chr>              
+    ## 1 Spis_XP_022797135_1 gastrodermis Spis      Spis_XP_022797135_1
+    ## 2 Spis_XP_022793420_1 gastrodermis Spis      Spis_XP_022793420_1
+    ## 3 Spis_XP_022786665_1 gastrodermis Spis      Spis_XP_022786665_1
+    ## 4 Spis_XP_022785263_1 gastrodermis Spis      Spis_XP_022785263_1
+    ## 5 Spis_XP_022808863_1 gastrodermis Spis      Spis_XP_022808863_1
 
 ``` r
 print(paste0("Processed file: ", name))
@@ -941,9 +945,6 @@ clean <- clean %>% group_by(gene) %>%
 clean <- clean %>% select(gene,focus_node) %>%
                    dplyr::rename(gene_id=gene, cluster=focus_node)
 
-#clean cluster names to replace spaces with underscores
-clean <- clean %>% mutate(cluster = sub(" ", "_", cluster))
-
 # add species source column
 clean$source_sp <- sub("_markers","",name)
 clean$protein_id <- clean$gene_id
@@ -1015,11 +1016,11 @@ glimpse(lapply(file_names,get))
     ##   ..$ cluster   : chr [1:2331] "0" "0" "0" "0" ...
     ##   ..$ source_sp : chr [1:2331] "PdamRG" "PdamRG" "PdamRG" "PdamRG" ...
     ##   ..$ protein_id: chr [1:2331] "pdam_00007194" "pdam_00007071" "pdam_00012072" "pdam_00013116" ...
-    ##  $ : tibble [491 × 4] (S3: tbl_df/tbl/data.frame)
-    ##   ..$ gene_id   : chr [1:491] "Spis_XP_022797422_1" "Spis_XP_022789499_1" "Spis_XP_022795719_1" "Spis_XP_022787371_1" ...
-    ##   ..$ cluster   : chr [1:491] "cnidocyte" "cnidocyte" "cnidocyte" "cnidocyte" ...
-    ##   ..$ source_sp : chr [1:491] "Spis" "Spis" "Spis" "Spis" ...
-    ##   ..$ protein_id: chr [1:491] "Spis_XP_022797422_1" "Spis_XP_022789499_1" "Spis_XP_022795719_1" "Spis_XP_022787371_1" ...
+    ##  $ : tibble [9,226 × 4] (S3: tbl_df/tbl/data.frame)
+    ##   ..$ gene_id   : chr [1:9226] "Spis_XP_022797135_1" "Spis_XP_022793420_1" "Spis_XP_022786665_1" "Spis_XP_022785263_1" ...
+    ##   ..$ cluster   : chr [1:9226] "gastrodermis" "gastrodermis" "gastrodermis" "gastrodermis" ...
+    ##   ..$ source_sp : chr [1:9226] "Spis" "Spis" "Spis" "Spis" ...
+    ##   ..$ protein_id: chr [1:9226] "Spis_XP_022797135_1" "Spis_XP_022793420_1" "Spis_XP_022786665_1" "Spis_XP_022785263_1" ...
     ##  $ : tibble [965 × 4] (S3: tbl_df/tbl/data.frame)
     ##   ..$ gene_id   : chr [1:965] "Xe-006061" "Xe-006047" "Common central domain of tyrosinase-1" "Xe-014936" ...
     ##   ..$ cluster   : chr [1:965] "1" "1" "1" "1" ...
@@ -1045,9 +1046,8 @@ glimpse(lapply(file_names,get))
 markers_all <- bind_rows(lapply(file_names,get))
 ```
 
-**Note:** Diao et al Pdam markers report only unadjusted p-values; Spis
-markers have no fold-change/p-value info. All other lists are filtered
-to LFC \>1 and padj \<0.05
+**Note:** Diao et al Pdam markers report only unadjusted p-values; All
+other lists are filtered to LFC \>1 and padj \<0.05
 
 # 4. Match marker list gene names to protein IDs used in orthology analyses
 
@@ -1287,8 +1287,8 @@ for (i in 1:length(marker_files)){
     ## [1] "PdamRG_markers matches of gene id to broccoli protein names:"
     ## [1] 0
     ## [1] "Spis_markers marker gene format:"
-    ## [1] "Spis_XP_022797422_1" "Spis_XP_022789499_1" "Spis_XP_022795719_1"
-    ## [4] "Spis_XP_022787371_1" "Spis18343_1"         "Spis_XP_022789491_1"
+    ## [1] "Spis_XP_022797135_1" "Spis_XP_022793420_1" "Spis_XP_022786665_1"
+    ## [4] "Spis_XP_022785263_1" "Spis_XP_022808863_1" "Spis_XP_022785498_1"
     ## [1] "Spis_markers fasta format:"
     ## [1] "XP_022805551.1 XP_022805557.1 XP_022805558.1 XP_022805559.1 XP_022805560.1 XP_022805563.1 XP_022805561.1"
     ## [2] "XP_022779016.1 XP_022779024.1"                                                                           
@@ -1501,11 +1501,11 @@ for (i in 1:length(marker_files)){
     ## [1] "PdamRG_markers matches of gene id to *unclassified* broccoli protein names:"
     ## [1] 0
     ## [1] "Spis_markers number of unique gene ids in marker list:"
-    ## [1] 491
+    ## [1] 9226
     ## [1] "Spis_markers matches of gene id to broccoli protein names:"
-    ## [1] 354
+    ## [1] 8758
     ## [1] "Spis_markers matches of gene id to *unclassified* broccoli protein names:"
-    ## [1] 7
+    ## [1] 96
     ## [1] "Xesp_markers number of unique gene ids in marker list:"
     ## [1] 1030
     ## [1] "Xesp_markers matches of gene id to broccoli protein names:"
@@ -1552,7 +1552,7 @@ markers_all_annot <- bind_rows(lapply(file_names,get))
 glimpse(markers_all_annot)
 ```
 
-    ## Rows: 65,621
+    ## Rows: 74,356
     ## Columns: 5
     ## $ gene_id           <chr> "AIPGENE8252", "AIPGENE25192", "AIPGENE5232", "AIPGE…
     ## $ cluster           <chr> "2", "2", "2", "2", "3", "3", "3", "4", "4", "4", "4…
@@ -1567,6 +1567,7 @@ write.csv(markers_all_annot, file.path(markers_dir, "/combined_cnidarian_markers
 write.csv(markers_all_annot %>% filter(source_sp != "PdamRG"), file.path(markers_dir, "/combined_cnidarian_markers.csv"), row.names =FALSE)
 
 write.csv(broc_pairs_clean, file.path(markers_dir, "/output/orthologous_pairs_modified.txt"), row.names =FALSE)
+R.utils::gzip(file.path(markers_dir, "/output/orthologous_pairs_modified.txt"), remove = FALSE,overwrite=TRUE)
 ```
 
 # 5. Cross-species marker analysis via orthology
