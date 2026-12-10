@@ -16,3 +16,5 @@ mkdir -p ../references/cnidarian_orthologs/broccoli20/
 
 cd ../references/cnidarian_orthologs/broccoli20/
 broccoli -dir ../../cnidarian_protein_fastas/ -threads 24 -combined_search -phylogenies nj
+
+gzip -k dir_step4/orthologous_pairs.txt
