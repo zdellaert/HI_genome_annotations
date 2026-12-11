@@ -93,6 +93,9 @@ getwd()
 here::i_am("code/scRNA_markers.Rmd")
 
 markers_dir <- here("references/cnidarian_marker_genes")
+
+pval_cutoff <- 0.05
+lfc_cutoff <- 1
 ```
 
 # 2. Marker Gene Sources
@@ -143,7 +146,7 @@ Hvul_Genome
 DimPlot(Hvul_Genome, reduction = "tsne",label=TRUE)
 
 Hvul_genome_markers <- FindAllMarkers(object = Hvul_Genome, only.pos = TRUE, min.pct = 0.25, thresh.use = 0.25)
-Hvul_genome_markers_p05 <- Hvul_genome_markers[Hvul_genome_markers$p_val_adj<0.05,]
+Hvul_genome_markers_p05 <- Hvul_genome_markers[Hvul_genome_markers$p_val_adj<pval_cutoff,]
 
 write_csv(Hvul_genome_markers_p05,
 file.path(markers_dir,"/cnidarian_sc_marker_lists/02-Hydra_Siebert2019_genome_markers.csv"))
@@ -213,7 +216,7 @@ have written does the following:
 2.  For each file, systematically go through and rename columns to:
     `gene_id` \| `cluster` \| `source_sp` \| `protein_id`
 3.  When log2FC and p-values are given, filter to high-confidence
-    markers (log2FC \> 1, padj \< 0.05)
+    markers (log2FC \> lfc_cutoff, padj \< pval_cutoff)
 4.  For marker genes appearing in multiple clusters, keep only the
     cluster with the highest log2FC
 
@@ -278,9 +281,9 @@ clean <- clean %>%
   row_to_names(row_number = 1) %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
 clean <- clean %>% mutate_at(c("average_log_fc","adjusted_p_value"),as.double) %>%
-                   filter(average_log_fc>1)
+                   filter(average_log_fc>lfc_cutoff)
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene_id) %>%
@@ -330,8 +333,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log2fc>1)
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log2fc>lfc_cutoff)
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene) %>%
@@ -385,8 +388,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster and adjusted p-val < 0.05
-clean <- clean %>% filter(logfoldchanges>1)  %>% filter(pvals_adj < 0.05) 
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster and adjusted p-val < pval_cutoff
+clean <- clean %>% filter(logfoldchanges>lfc_cutoff)  %>% filter(pvals_adj < pval_cutoff) 
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(names) %>%
@@ -442,8 +445,8 @@ clean <- clean %>%
   clean_names() #clean column names with janitor package
 
 # select only "partitionMarkers" sheet for now- there are other sheets for each cluster but they don't seem to be filtered for pval or log-foldchange.
-#  select only markers with avg_log2FC > 1 in the cluster and adjusted p-val < 0.05
-clean <- clean %>% filter(sheet=="PartitionMarkers") %>% filter(avg_log2fc>1)  %>% filter(p_val_adj< 0.05) 
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster and adjusted p-val < pval_cutoff
+clean <- clean %>% filter(sheet=="PartitionMarkers") %>% filter(avg_log2fc>lfc_cutoff)  %>% filter(p_val_adj< pval_cutoff) 
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene_id) %>%
@@ -496,8 +499,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log2fc>1)
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log2fc>lfc_cutoff)
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(protein_id) %>%
@@ -552,8 +555,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log2fc>1)
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log2fc>lfc_cutoff)
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene) %>%
@@ -609,8 +612,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log2fc>1)
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log2fc>lfc_cutoff)
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(x1) %>%
@@ -662,8 +665,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(marker_log2fc>1)
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(marker_log2fc>lfc_cutoff)
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene) %>%
@@ -718,8 +721,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log2fc>1) %>% filter(p_val_adj<0.05) 
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log2fc>lfc_cutoff) %>% filter(p_val_adj<pval_cutoff) 
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene) %>%
@@ -770,8 +773,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log_fc>1)
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log_fc>lfc_cutoff)
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene) %>%
@@ -825,8 +828,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log2fc>1) %>% filter(p_val_adj<0.05) 
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log2fc>lfc_cutoff) %>% filter(p_val_adj<pval_cutoff) 
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene) %>%
@@ -878,8 +881,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with *Unwounded* avg_log2FC > 1 in the cluster and *Unwounded* adjusted p-val < 0.05
-clean <- clean %>% filter(unwounded_avg_log2fc>1)  %>% filter(unwounded_p_val_adj < 0.05) 
+#  select only markers with *Unwounded* avg_log2FC > lfc_cutoff in the cluster and *Unwounded* adjusted p-val < pval_cutoff
+clean <- clean %>% filter(unwounded_avg_log2fc>lfc_cutoff)  %>% filter(unwounded_p_val_adj < pval_cutoff) 
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene_id) %>%
@@ -933,8 +936,8 @@ clean <- get(name)
 clean <- clean %>%
   clean_names() #clean column names with janitor package
 
-#  select only markers with avg_log2FC > 1 in the cluster
-clean <- clean %>% filter(avg_log2fc>1) %>% filter(p_val_adj<0.05) 
+#  select only markers with avg_log2FC > lfc_cutoff in the cluster
+clean <- clean %>% filter(avg_log2fc>lfc_cutoff) %>% filter(p_val_adj<pval_cutoff) 
 
 # identify duplicate genes (pointing to > 1 cluster), and keep only the cluster to which that gene has the highest log2foldchange
 clean <- clean %>% group_by(gene) %>%
@@ -1047,7 +1050,7 @@ markers_all <- bind_rows(lapply(file_names,get))
 ```
 
 **Note:** Diao et al Pdam markers report only unadjusted p-values; All
-other lists are filtered to LFC \>1 and padj \<0.05
+other lists are filtered to LFC \>lfc_cutoff and padj \<pval_cutoff
 
 # 4. Match marker list gene names to protein IDs used in orthology analyses
 
