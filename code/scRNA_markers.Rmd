@@ -534,7 +534,7 @@ head(get(name),5)
 print(paste0("Processed file: ", name))
 ```
 
-### Amil (Acropora)
+### Amil (Acropora millepora)
 
 ```{r amil-clean}
 name <- file_names[11] #"Processing file: Amil_markers"
@@ -628,7 +628,8 @@ clean <- clean %>% group_by(gene) %>%
 
 # select columns with gene and cluster names and rename to standard format
 clean <- clean %>% select(gene,focus_node) %>%
-                   dplyr::rename(gene_id=gene, cluster=focus_node)
+                   dplyr::rename(gene_id=gene) %>%
+                   dplyr::rename(cluster=focus_node)
 
 # add species source column
 clean$source_sp <- sub("_markers","",name)
@@ -704,7 +705,7 @@ wget https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/002/571/385/GCF_002571385.2_St
 wget https://cmo.carnegiescience.edu/endosymbiosis/genome/xenSp1.gtf
 wget https://cmo.carnegiescience.edu/endosymbiosis/data/id2symbol.txt
 
-# 10 - A. millepora - download key used by Grau-Bove et al 2025 to compare to Refseq IDs
+# 10 - A. millepora - download key used by Levy et al 2025 to compare to Refseq IDs
 wget https://raw.githubusercontent.com/sebepedroslab/oculina-coral-sc-atlas/refs/heads/master/data/reference/Amil_Genes_ncbi_dataset.tsv
 
 # 11 - A. muricata - download genome assembly preprint key for original "evm" gene IDs to match Refseq IDs
