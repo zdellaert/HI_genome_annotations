@@ -70,6 +70,8 @@ broc_groups <- data.table::fread("../references/cnidarian_orthologs/broccoli/dir
 
 ### Download GTFs: many have already been downloaded but code is copied again below as reference:
 
+In command line, not in R:
+
 ``` bash
 cd references
 
@@ -121,6 +123,8 @@ mv GCF_958299795.1_jaPorLute2.1_genomic.gtf jaPorLute2.1.gtf
 ```
 
 #### Process GTFs into format for plotting genes
+
+In R:
 
 ``` r
 Pcomp_SwissP <- read.delim("../annotation/Porites_compressa_HIv1_Swissprot_GO.tsv")
